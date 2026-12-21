@@ -1,0 +1,15 @@
+---
+# Parametri di rete del kernel (sysctl) con valori piu' sicuri dei predefiniti.
+# Ogni voce ha un commento sul perche' nel file dei default.
+
+- name: Apply network hardening sysctl settings
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/60-hardening.conf
+    state: present
+    reload: true
+  # Con sysctl_allow_forwarding (host con Docker/Kubernetes) ip_forward non viene toccato.
+  loop: >-
+    {{ sysctl_hardening | rejectattr('name', 'equalto', 'net.ipv4.ip_forward') | list
+       if sysctl_allow_forwarding | bool else sysctl_hardening }}

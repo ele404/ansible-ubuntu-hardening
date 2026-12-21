@@ -1,0 +1,30 @@
+---
+# Valori che DEVI rivedere prima di usare il playbook.
+
+# --- Utente amministratore (ruolo common) ---------------------------------
+# L'utente non-root con cui amministrerai la macchina dopo l'hardening.
+# La sua chiave pubblica e' obbligatoria: senza, il ruolo ssh non disabilita
+# la password, per non chiuderti fuori.
+admin_user: "ops"
+admin_ssh_public_key: ""   # incolla qui la tua chiave pubblica, es. "ssh-ed25519 AAAA... tu@pc"
+
+# --- SSH (ruolo ssh) -------------------------------------------------------
+ssh_port: 22
+ssh_permit_root_login: "no"
+ssh_password_authentication: "no"   # disabilitata solo se admin_ssh_public_key e' impostata
+ssh_allow_users: "{{ admin_user }}" # chi puo' accedere via SSH (separati da spazio)
+
+# --- Firewall (ruolo firewall) --------------------------------------------
+firewall_allowed_tcp_ports:
+  - "{{ ssh_port }}"
+# Esempio: per un web server aggiungi 80 e 443 qui sopra.
+
+# --- Aggiornamenti automatici (ruolo updates) -----------------------------
+updates_automatic_reboot: false        # true per riavviare da solo quando serve
+updates_automatic_reboot_time: "03:00"
+
+# --- sysctl (ruolo sysctl) ----------------------------------------------
+sysctl_allow_forwarding: false     # true se la macchina fa girare Docker o Kubernetes
+
+# --- auditd (ruolo auditd) -------------------------------------------------
+auditd_enabled: true

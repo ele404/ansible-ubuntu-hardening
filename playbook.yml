@@ -1,0 +1,32 @@
+---
+# Playbook di hardening per Ubuntu Server (20.04 / 22.04 / 24.04).
+#
+# Ordine pensato per NON chiudersi fuori:
+#   1. common  -> crea l'utente amministratore con la tua chiave SSH e i sudo
+#   2. firewall-> apre la porta SSH PRIMA di attivare il firewall
+#   3. ssh     -> irrobustisce SSH, ma valida la config e disabilita la password
+#                 solo se esiste gia' un accesso con chiave
+#   4. sysctl, updates, auditd
+#
+# Prova SEMPRE prima in --check, e tieni una seconda sessione SSH aperta durante
+# il primo apply reale, cosi' se qualcosa va storto non resti fuori.
+
+- name: Harden Ubuntu Server
+  hosts: all
+  become: true
+
+  pre_tasks:
+    - name: Fail early if this is not Ubuntu
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Ubuntu'
+        fail_msg: "This playbook targets Ubuntu only (found {{ ansible_facts['distribution'] }})."
+        quiet: true
+
+  roles:
+    - common
+    - firewall
+    - ssh
+    - sysctl
+    - updates
+    - auditd

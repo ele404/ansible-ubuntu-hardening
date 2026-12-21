@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Alexandro Cavociello
+  role_name: firewall
+  description: Ubuntu hardening - firewall
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions: [focal, jammy, noble]
+dependencies: []

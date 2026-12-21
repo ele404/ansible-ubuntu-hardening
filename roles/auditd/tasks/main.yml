@@ -1,0 +1,29 @@
+---
+# auditd registra eventi di sistema utili per capire cosa e' successo dopo un
+# incidente (modifiche a utenti, a sudoers, uso di comandi sensibili).
+
+- name: Install auditd
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - audispd-plugins
+    state: present
+    update_cache: true
+  when: auditd_enabled | bool
+
+- name: Install a basic set of audit rules
+  ansible.builtin.template:
+    src: hardening.rules.j2
+    dest: /etc/audit/rules.d/hardening.rules
+    owner: root
+    group: root
+    mode: "0640"
+  when: auditd_enabled | bool
+  notify: Restart auditd
+
+- name: Ensure auditd is started and enabled
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: true
+  when: auditd_enabled | bool

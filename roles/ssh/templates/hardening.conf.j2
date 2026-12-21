@@ -1,0 +1,16 @@
+# Managed by Ansible (role: ssh). Do not edit by hand.
+# This drop-in overrides the matching settings in /etc/ssh/sshd_config.
+
+Port {{ ssh_port }}
+PermitRootLogin {{ ssh_permit_root_login }}
+PasswordAuthentication {{ ssh_effective_password_auth }}
+PubkeyAuthentication yes
+PermitEmptyPasswords no
+ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
+X11Forwarding no
+MaxAuthTries 4
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+AllowUsers {{ ssh_allow_users }}

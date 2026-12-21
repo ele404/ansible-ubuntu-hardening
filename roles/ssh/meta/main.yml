@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Alexandro Cavociello
+  role_name: ssh
+  description: Ubuntu hardening - ssh
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions: [focal, jammy, noble]
+dependencies: []

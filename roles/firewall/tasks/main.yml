@@ -1,0 +1,34 @@
+---
+# Firewall con ufw: nega tutto in ingresso, permette l'uscita, apre solo le porte
+# elencate. Gira PRIMA del ruolo ssh, cosi' la porta SSH e' gia' aperta quando il
+# firewall si attiva: in questo modo l'attivazione non chiude la tua sessione.
+
+- name: Check that the firewall keeps open a port sshd really listens on
+  ansible.builtin.import_tasks: ssh_socket_guard.yml
+
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+    update_cache: true
+
+- name: Allow the configured TCP ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ firewall_allowed_tcp_ports }}"
+
+- name: Deny incoming connections by default
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: Allow outgoing connections by default
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled

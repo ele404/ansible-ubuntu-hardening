@@ -1,0 +1,91 @@
+---
+# Irrobustisce SSH tramite un file drop-in in /etc/ssh/sshd_config.d/.
+# Due protezioni contro il lock-out:
+#   * la password viene disabilitata SOLO se esiste una chiave amministratore
+#   * la nuova configurazione viene validata con "sshd -t" prima di essere
+#     applicata; se e' rotta, Ansible si ferma e non ricarica sshd
+
+- name: Decide whether password authentication can be disabled
+  # Disabilitare la password senza una chiave configurata ti chiuderebbe fuori.
+  ansible.builtin.set_fact:
+    ssh_effective_password_auth: >-
+      {{ 'no' if (ssh_password_authentication == 'no' and admin_ssh_public_key | length > 0)
+         else 'yes' }}
+
+- name: Warn when password authentication is kept because no key is set
+  ansible.builtin.debug:
+    msg: >-
+      Password authentication is being KEPT because admin_ssh_public_key is empty.
+      Set your public key in group_vars/all.yml to allow disabling it safely.
+  when:
+    - ssh_password_authentication == 'no'
+    - admin_ssh_public_key | length == 0
+
+# "sshd -t" eseguito da root vuole la cartella /run/sshd. Da Ubuntu 22.10 sshd parte
+# su richiesta (socket activation) e la cartella puo' non esserci ancora.
+- name: Make sure the sshd privilege separation directory exists
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Il file si chiama 00-...: sshd tiene il PRIMO valore che legge e i drop-in vengono
+# letti in ordine alfabetico. Ubuntu 24.04 installato da ISO (e le immagini cloud)
+# crea 50-cloud-init.conf con "PasswordAuthentication yes": con un nome come
+# 50-hardening.conf la nostra impostazione verrebbe ignorata senza alcun errore.
+- name: Apply the hardened SSH configuration safely
+  block:
+    - name: Write the hardened SSH drop-in configuration
+      ansible.builtin.template:
+        src: hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+        # Primo controllo: la sintassi del solo file nuovo, prima di salvarlo.
+        validate: "sshd -t -f %s"
+      notify: Reload sshd
+
+    # Secondo controllo: la configurazione COMPLETA (sshd_config + tutti i drop-in),
+    # perche' il file nuovo potrebbe andare in conflitto con il resto.
+    - name: Check the complete sshd configuration
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+  rescue:
+    # Se la configurazione completa non e' valida, il file nuovo viene tolto: sshd
+    # non viene ricaricato e al prossimo riavvio parte con la configurazione di prima.
+    - name: Remove the drop-in that broke the configuration
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/00-hardening.conf
+        state: absent
+
+    - name: Stop here and explain
+      ansible.builtin.fail:
+        msg: >-
+          The complete sshd configuration did not validate with the new drop-in, so the
+          drop-in was removed and sshd was not reloaded. Run "sudo sshd -t" on the host
+          to see the error.
+
+# Ultima verifica: chiede a sshd quali valori sono DAVVERO in vigore, cosi' un altro
+# file in sshd_config.d non puo' annullare l'hardening senza che nessuno se ne accorga.
+# Saltata in --check, dove il file nuovo non viene scritto.
+- name: Read the effective sshd settings
+  ansible.builtin.command: sshd -T
+  register: ssh_effective_config
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Verify that password authentication is really what we set
+  ansible.builtin.assert:
+    that:
+      - ("passwordauthentication " ~ ssh_effective_password_auth) in ssh_effective_config.stdout_lines
+      - "'kbdinteractiveauthentication no' in ssh_effective_config.stdout_lines"
+    fail_msg: >-
+      sshd is not using PasswordAuthentication {{ ssh_effective_password_auth }}: another file
+      read earlier overrides it. Find it with
+      "sudo grep -ri passwordauthentication /etc/ssh/sshd_config /etc/ssh/sshd_config.d/".
+    quiet: true
+  when: not ansible_check_mode

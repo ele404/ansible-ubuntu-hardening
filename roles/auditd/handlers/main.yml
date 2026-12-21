@@ -1,0 +1,6 @@
+---
+- name: Restart auditd
+  # auditd non si ricarica con il normale systemctl reload: si usa 'service ... restart'.
+  ansible.builtin.service:
+    name: auditd
+    state: restarted

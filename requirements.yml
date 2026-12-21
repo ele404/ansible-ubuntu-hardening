@@ -1,0 +1,6 @@
+---
+# Collection usate dai ruoli. Installa con:
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: ansible.posix       # authorized_key, sysctl
+  - name: community.general   # ufw

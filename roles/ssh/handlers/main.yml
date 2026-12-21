@@ -1,0 +1,7 @@
+---
+- name: Reload sshd
+  # reload, non restart: non chiude le sessioni gia' aperte. Se la nuova config
+  # fosse sbagliata (ma e' gia' stata validata due volte), la tua sessione resta viva.
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded

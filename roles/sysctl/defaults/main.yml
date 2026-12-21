@@ -1,0 +1,26 @@
+---
+# true se su questa macchina girano Docker o Kubernetes: i container hanno bisogno
+# dell'inoltro dei pacchetti, e ip_forward=0 li lascerebbe senza rete.
+sysctl_allow_forwarding: false
+
+# Ogni riga: il parametro, il valore e a cosa serve.
+sysctl_hardening:
+  # Ignora i pacchetti di redirect ICMP: un attaccante in rete locale potrebbe
+  # usarli per dirottare il traffico.
+  - { name: "net.ipv4.conf.all.accept_redirects", value: "0" }
+  - { name: "net.ipv4.conf.all.secure_redirects", value: "0" }
+  - { name: "net.ipv6.conf.all.accept_redirects", value: "0" }
+  # Non accettare rotte decise da altri (source routing).
+  - { name: "net.ipv4.conf.all.accept_source_route", value: "0" }
+  - { name: "net.ipv6.conf.all.accept_source_route", value: "0" }
+  # Registra i pacchetti con indirizzo sorgente impossibile (marziani).
+  - { name: "net.ipv4.conf.all.log_martians", value: "1" }
+  # Reverse path filtering: scarta i pacchetti che arrivano da un'interfaccia
+  # da cui non dovrebbero (anti-spoofing).
+  - { name: "net.ipv4.conf.all.rp_filter", value: "1" }
+  # Protezione contro i SYN flood.
+  - { name: "net.ipv4.tcp_syncookies", value: "1" }
+  # Ignora le richieste di broadcast ICMP (evita di amplificare attacchi smurf).
+  - { name: "net.ipv4.icmp_echo_ignore_broadcasts", value: "1" }
+  # Non inoltrare pacchetti tra interfacce: questa macchina non e' un router.
+  - { name: "net.ipv4.ip_forward", value: "0" }

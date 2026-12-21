@@ -1,0 +1,43 @@
+---
+# Crea l'utente amministratore con la sua chiave SSH e i privilegi sudo.
+# Questo ruolo gira PER PRIMO, cosi' c'e' sempre un modo di entrare che non
+# dipende da root o dalla password.
+
+- name: Create the admin group
+  ansible.builtin.group:
+    name: "{{ admin_user }}"
+    state: present
+
+- name: Create the admin user
+  ansible.builtin.user:
+    name: "{{ admin_user }}"
+    group: "{{ admin_user }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+    create_home: true
+    state: present
+  register: common_admin_user
+
+# In --check l'utente non viene creato davvero: se ancora non esiste, authorized_key
+# non sa dove mettere la chiave e fallirebbe. In quel caso il task si salta e la
+# simulazione prosegue; nell'esecuzione vera la chiave viene installata.
+- name: Install the admin's SSH public key
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ admin_ssh_public_key }}"
+    state: present
+  when:
+    - admin_ssh_public_key | length > 0
+    - not (ansible_check_mode and common_admin_user is changed)
+
+- name: Allow the admin to use sudo without a password
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ admin_user }}"
+    content: "{{ admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    # Valida la sintassi del file sudoers PRIMA di scriverlo: un sudoers rotto
+    # ti lascia senza sudo.
+    validate: "visudo -cf %s"

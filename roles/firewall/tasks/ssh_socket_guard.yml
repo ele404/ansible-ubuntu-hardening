@@ -1,0 +1,36 @@
+---
+# Su Ubuntu 22.10 e successive (24.04 compresa) sshd viene avviato dal socket di systemd
+# (ssh.socket): ascolta sulle porte del socket, e una nuova riga Port conta solo dopo
+# "systemctl daemon-reload" e il riavvio di ssh.socket (o dopo un riavvio della macchina).
+# Questo playbook non lo fa. Se il firewall non aprisse nessuna delle porte su cui sshd
+# ascolta ADESSO, ogni nuova connessione SSH verrebbe bloccata: ci si ferma prima di ufw.
+# Senza socket attivo (Ubuntu 20.04/22.04, o socket disattivato) il controllo non serve:
+# sshd passa alla nuova porta quando viene ricaricato alla fine del playbook.
+
+# systemctl e non il modulo systemd: il modulo riduce le righe "Listen=" ripetute (una per
+# porta/indirizzo) a una sola, e qui servono tutte. Il comando legge e basta.
+- name: Read the state and the ports of ssh.socket
+  ansible.builtin.command: systemctl show ssh.socket --property=ActiveState --property=Listen  # noqa: command-instead-of-module
+  register: firewall_ssh_socket
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Stop if the firewall would not open any port sshd is listening on now
+  vars:
+    # Righe come "Listen=[::]:22 (Stream)": prendo il numero prima di " (Stream)".
+    firewall_ssh_socket_ports: >-
+      {{ firewall_ssh_socket.stdout | default('') | regex_findall('([0-9]+) [(]Stream[)]') | unique }}
+  ansible.builtin.assert:
+    that: >-
+      'ActiveState=active' not in (firewall_ssh_socket.stdout_lines | default([]))
+      or (firewall_ssh_socket_ports | intersect(firewall_allowed_tcp_ports | map('string') | list) | length > 0)
+    fail_msg: >-
+      sshd is started by systemd's ssh.socket, which listens on port
+      {{ firewall_ssh_socket_ports | join(', ') }}, but firewall_allowed_tcp_ports
+      ({{ firewall_allowed_tcp_ports | join(', ') }}) opens none of them, so ufw would block
+      every new SSH connection. With socket activation a new Port only takes effect after
+      "systemctl daemon-reload" and "systemctl restart ssh.socket", which this playbook does
+      not run. Keep the current port in firewall_allowed_tcp_ports for this run, then follow
+      "Changing the SSH port" in docs/controls.md. Nothing has been changed on the firewall.
+    quiet: true
