@@ -81,6 +81,21 @@ On Ubuntu 22.10 and later, 24.04 included, sshd is started by systemd's `ssh.soc
 
 On Ubuntu 20.04 and 22.04 the last step applies too: delete the old rule and set `ansible_port`.
 
+## Going back
+
+There is no undo playbook. A snapshot taken before the first run is the only complete way back; without one, from the console or a session that is still open:
+
+| Role | To undo it |
+|---|---|
+| `ssh` | `sudo rm /etc/ssh/sshd_config.d/00-hardening.conf`, then `sudo sshd -t && sudo systemctl reload ssh` |
+| `firewall` | `sudo ufw disable` (the rules stay, inactive) |
+| `sysctl` | `sudo rm /etc/sysctl.d/60-hardening.conf` and reboot: values already loaded do not go back by themselves |
+| `auditd` | `sudo rm /etc/audit/rules.d/hardening.rules`, then `sudo augenrules --load` |
+| `updates` | Overwrites `/etc/apt/apt.conf.d/20auto-upgrades` and `50unattended-upgrades`: copy them first if you had changed them |
+| `common` | Last, and only after another user can log in and use sudo: remove `/etc/sudoers.d/90-<admin_user>`, then the user |
+
+Undo `ssh` first: it is the one that decides who gets in (`AllowUsers`). These steps follow from the files each role writes; they have not been tried on a real machine.
+
 ## What is deliberately left out
 
 - No automatic password policy via PAM (pwquality): it interacts with how users are managed and is easy to get wrong; left as a conscious choice.

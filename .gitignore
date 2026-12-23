@@ -1,4 +1,6 @@
 inventory.ini
 *.retry
-.vault_pass
+.vault_pass*
+# host_vars e group_vars per host veri: qui restano solo i valori d'esempio di group_vars/all.yml
+/host_vars/
 *.log

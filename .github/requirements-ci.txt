@@ -1,0 +1,4 @@
+# Strumenti usati solo dalla CI: le versioni con cui il playbook e' stato controllato.
+ansible-core==2.22.1
+ansible-lint==26.11.1
+yamllint==1.38.0

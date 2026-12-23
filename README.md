@@ -57,7 +57,7 @@ Hardening SSH is where people lock themselves out of a server. This playbook has
 - **sshd is reloaded, not restarted**, so existing sessions stay alive.
 - **The result is checked, not assumed.** The settings live in `00-hardening.conf` so they are read before `50-cloud-init.conf`, which on Ubuntu 24.04 turns password login back on. After applying, the role asks sshd for its effective settings (`sshd -T`) and stops if password authentication is not what it set.
 
-Even so: dry-run first, and keep a second session open the first time.
+Even so: dry-run first, and keep a second session open the first time. On a machine you care about, take a snapshot: it is the only complete way back. How to undo each role by hand is in [docs/controls.md](docs/controls.md#going-back).
 
 ## Idempotence
 
@@ -76,8 +76,8 @@ That run found two real problems, both fixed: the first `--check` run stopped at
 What has **not** been run: a real apply on an Ubuntu VM, so `sshd -t` on the rendered config, ufw and auditd have not been exercised on a target. To repeat the checks:
 
 ```
-pip install ansible-core ansible-lint yamllint
-ansible-galaxy collection install -r requirements.yml
+pip install -r .github/requirements-ci.txt                        # the exact versions the CI uses
+ansible-galaxy collection install -r .github/requirements-collections.yml
 yamllint .
 ansible-playbook --syntax-check -i inventory.example.ini playbook.yml
 ansible-lint

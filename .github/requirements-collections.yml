@@ -1,0 +1,8 @@
+---
+# Versioni esatte per la CI. requirements.yml resta senza vincoli: chi ha un ansible-core piu'
+# vecchio deve poter installare una collection compatibile con il suo.
+collections:
+  - name: ansible.posix
+    version: "2.2.2"
+  - name: community.general
+    version: "14.1.0"
